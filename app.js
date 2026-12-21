@@ -1,0 +1,267 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const { ms, clock, parse, retimeMany, parseEdits, render, clips } = CueFold;
+const sample = [
+  "0:01.5 Bring the voice in earlier",
+  "0:03 - 0:04.5 Lower the music here",
+  "0:05 Tighten the cut to the wide shot",
+  "0:08 - 0:11 Keep the title visible",
+  "0:14 Fade out on the last beat",
+].join("\n");
+const hints = {
+  edl: "Match the project frame rate and start time. Only integer, non-drop rates are supported. Test on a duplicate timeline.",
+  srt: "Point notes display for two seconds. Ranges use the recorded end time. Subtitles may overlap.",
+  json: "Reopen these revised notes in CueFold to apply another edit. Times are in milliseconds.",
+  labels: "In Audacity, import the TXT file as labels. Points and ranges use elapsed seconds.",
+};
+const extensions = { labels: "txt", edl: "edl", srt: "srt", json: "json" };
+let output, held, mediaURL, lastInput, scene;
+function short(t) {
+  return clock(t)
+    .replace(/^00:/, "")
+    .replace(/\.000$/, "");
+}
+function draw() {
+  const canvas = $("graph"),
+    g = canvas.getContext("2d");
+  const d = window.devicePixelRatio || 1,
+    w = canvas.clientWidth;
+  canvas.width = w * d;
+  canvas.height = 125 * d;
+  g.scale(d, d);
+  if (!scene) return;
+  const { original, ready, review, plan } = scene;
+  const largest = (a) => a.reduce((m, n) => Math.max(m, n.end ?? n.start), 0);
+  const max =
+    Math.max(
+      largest(original),
+      largest(ready),
+      plan.reduce((m, e) => Math.max(m, e.after, e.revised + Math.max(0, e.delta)), 1000),
+    ) * 1.06;
+  const left = w < 450 ? 74 : 102;
+  const x = (t) => left + ((w - left - 24) * t) / max;
+  g.font = "12px Segoe UI, sans-serif";
+  const ticks = w < 550 ? 3 : 6;
+  for (let i = 0; i < ticks; i++) {
+    const step = max < ticks * 1000 ? 100 : 1000;
+    const t = Math.floor((max * i) / ticks / step) * step;
+    g.fillStyle = "#383b55";
+    g.fillRect(x(t), 32, 1, 77);
+    g.fillStyle = "#a5aac8";
+    g.fillText(short(t).replace(/(\.\d)00$/, "$1"), x(t), 23);
+  }
+  for (const [label, y, notes, color] of [
+    ["Original", 54, original, "#b6acff"],
+    ["Revised", 93, ready, "#76e5c6"],
+  ]) {
+    g.fillStyle = "#d6d8ed";
+    g.fillText(label, 16, y + 4);
+    g.fillStyle = "#393e5c";
+    g.fillRect(left, y - 1, w - left - 24, 2);
+    for (const edit of plan) {
+      const { delta } = edit;
+      if ((delta > 0 && y !== 93) || (delta < 0 && y !== 54)) continue;
+      const at = delta > 0 ? edit.revised : edit.at;
+      g.fillStyle = delta > 0 ? "#22675e" : "#894936";
+      g.fillRect(x(at), y - 11, x(at + Math.abs(delta)) - x(at), 22);
+    }
+    for (const n of notes) {
+      g.fillStyle = y === 54 && review.has(n.source) ? "#ffb376" : color;
+      if (n.end !== null) g.fillRect(x(n.start), y - 5, Math.max(2, x(n.end) - x(n.start)), 10);
+      g.fillRect(x(n.start) - 1, y - 10, 3, 21);
+      g.beginPath();
+      g.arc(x(n.start), y - 9, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+function showRows(original, ready) {
+  const byId = new Map(ready.map((n) => [n.source, n]));
+  const frag = document.createDocumentFragment();
+  function times(cell, n) {
+    cell.append(short(n.start));
+    if (n.end !== null) cell.append(document.createElement("br"), "– " + short(n.end));
+  }
+  for (const n of original) {
+    const r = document.createElement("tr"),
+      next = byId.get(n.source);
+    times(r.insertCell(), n);
+    const dest = r.insertCell();
+    if (!next) {
+      r.className = "warn";
+      dest.textContent = "Review";
+    } else if (mediaURL) {
+      const seek = document.createElement("button");
+      seek.className = "link";
+      times(seek, next);
+      seek.onclick = () => {
+        const v = $("video");
+        if (!Number.isFinite(v.duration) || next.start / 1000 >= v.duration) {
+          $("playStatus").textContent =
+            "Cannot seek to that time. Check the media duration and format.";
+          return;
+        }
+        $("playStatus").textContent = "Click a revised time to seek.";
+        v.pause();
+        v.currentTime = next.start / 1000;
+      };
+      dest.append(seek);
+    } else times(dest, next);
+    r.insertCell().textContent = n.text;
+    frag.append(r);
+  }
+  $("rows").replaceChildren(frag);
+}
+function update() {
+  $("save").disabled = true;
+  $("hold").hidden = true;
+  $("message").textContent = "";
+  $("impact").textContent = "";
+  $("summary").textContent = "";
+  $("rows").replaceChildren();
+  scene = null;
+  output = null;
+  held = [];
+  const input = $("notes").value,
+    format = $("format").value;
+  $("rate").hidden = $("offset").hidden = format !== "edl";
+  $("detail").textContent = hints[format];
+  $("save").textContent = "Download " + extensions[format].toUpperCase();
+  if (lastInput === sample && input !== sample) $("kind").value = "0";
+  const batch = $("kind").value === "batch";
+  $("batch").hidden = !batch;
+  $("duration").parentElement.hidden = $("at").parentElement.hidden = batch;
+  const sign = batch ? 0 : Number($("kind").value);
+  $("duration").disabled = $("at").disabled = !sign;
+  try {
+    if (input !== lastInput) {
+      lastInput = input;
+      $("clipRow").hidden = true;
+      $("clip").replaceChildren();
+      if (input.trim().startsWith("{")) {
+        const list = clips(JSON.parse(input));
+        if (list.length > 1) {
+          $("clipRow").hidden = false;
+          $("clip").append(new Option("Select a clip", ""));
+          list.forEach((c) => $("clip").append(new Option(c.title, c.id)));
+        }
+      }
+    }
+    const original = parse(input, $("clip").value);
+    const at = sign ? ms($("at").value.trim()) : 0;
+    const delta = sign ? sign * Math.round(Number($("duration").value) * 1000) : 0;
+    if (sign && (!/^\d+(?:\.\d{1,3})?$/.test($("duration").value) || !delta))
+      throw Error("Enter a positive duration with up to three decimal places.");
+    const { ready, review, plan } = retimeMany(
+      original,
+      batch ? parseEdits($("edits").value) : [{ at, delta }],
+    );
+    held = review;
+    scene = { original, ready, review: new Set(review.map((n) => n.source)), plan };
+    $("summary").textContent = ready.length + " ready  /  " + review.length + " flagged";
+    const positions = new Map(original.map((n) => [n.source, n.start]));
+    const changed = ready.filter((n) => n.start !== positions.get(n.source)).length;
+    const net = (plan.at(-1)?.offset ?? 0) / 1000;
+    $("impact").textContent = changed
+      ? changed + " shifted · " + (net > 0 ? "+" : "") + net + " s net"
+      : "No timing changes";
+    showRows(original, ready);
+    $("hold").hidden = !review.length;
+    if (review.length)
+      $("message").textContent =
+        "Flagged notes intersect the edit. Their original times need a manual check.";
+    output = render(ready, format, Number($("fps").value), Number($("origin").value));
+    $("save").disabled = !!review.length && !$("ack").checked;
+  } catch (e) {
+    $("message").textContent = e.message;
+  }
+  draw();
+}
+function refresh() {
+  $("ack").checked = false;
+  update();
+}
+function download(value, name) {
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([value], { type: "text/plain;charset=utf-8" }));
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$("save").onclick = () => {
+  if (output && !$("save").disabled) download(output, "revised." + extensions[$("format").value]);
+};
+$("pending").onclick = () => download(render(held, "json"), "flagged-originals.json");
+for (const id of ["notes", "at", "duration", "kind", "clip", "format", "fps", "origin", "edits"])
+  $(id).oninput = refresh;
+$("ack").onchange = update;
+function replaceNotes(value) {
+  const old = $("notes").value;
+  if (
+    old &&
+    old !== sample &&
+    old !== value &&
+    !confirm("Replace the current notes? Unsaved changes will be lost.")
+  )
+    return false;
+  $("notes").value = value;
+  return true;
+}
+function example() {
+  if (!replaceNotes(sample)) return;
+  $("kind").value = "1";
+  $("at").value = "0:05";
+  $("duration").value = "2";
+  $("edits").value = "0:05 +2\n0:12 -1.5";
+  refresh();
+}
+$("demo").onclick = example;
+$("reset").onclick = () => {
+  if (replaceNotes("")) refresh();
+};
+$("browse").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = "";
+  if (!f) return;
+  try {
+    if (f.size > 5000000) throw Error("Choose a notes file under 5 MB.");
+    if (replaceNotes(await f.text())) {
+      $("kind").value = "0";
+      if (f.name.toLowerCase().endsWith(".srt")) $("format").value = "srt";
+      refresh();
+    }
+  } catch (e) {
+    alert(e.message);
+  }
+};
+function detach() {
+  $("video").pause();
+  $("video").removeAttribute("src");
+  $("video").load();
+  if (mediaURL) URL.revokeObjectURL(mediaURL);
+  mediaURL = null;
+  $("player").hidden = true;
+}
+$("attach").onclick = () => $("media").click();
+$("media").onchange = () => {
+  const f = $("media").files[0];
+  $("media").value = "";
+  if (!f) return;
+  detach();
+  mediaURL = URL.createObjectURL(f);
+  $("video").src = mediaURL;
+  $("playStatus").textContent = "Click a revised time to seek.";
+  $("player").hidden = false;
+  update();
+};
+$("video").onerror = () => {
+  $("playStatus").textContent = "This media could not be loaded.";
+};
+$("detach").onclick = () => {
+  detach();
+  update();
+};
+window.addEventListener("resize", draw);
+example();

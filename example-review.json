@@ -1,0 +1,10 @@
+{
+  "clips": [{"id":"rough","title":"Rough cut"},{"id":"alt","title":"Alternate cut"}],
+  "reviews": {
+    "rough":{"feedback":{"notes":[
+      {"start":2.25,"end":null,"observation":"Voice dips","confidence":"medium","application":"Check the dialogue level"},
+      {"start":4,"end":6,"observation":"Hold this title"}
+    ]}},
+    "alt":{"feedback":{"notes":[{"start":3,"observation":"Check the transition"}]}}
+  }
+}

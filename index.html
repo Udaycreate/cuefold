@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>CueFold · Retime review notes</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="cuefold.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <strong
+          ><svg aria-hidden="true" viewBox="0 0 36 32">
+            <path fill="#5942ee" d="M0 3h14v26L0 19zm18 0h18L18 29z" /></svg
+          >CueFold</strong
+        ><span class="privacy">● &nbsp; Offline &nbsp; / &nbsp; Files stay on this device</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="lead">
+        <div>
+          <h1>Retime review notes</h1>
+          <p>Keep feedback in sync when you add or remove footage.</p>
+        </div>
+        <button id="demo">Load example</button>
+      </div>
+      <section class="track">
+        <div class="trackhead"><b>Cut comparison</b><span id="summary"></span></div>
+        <canvas
+          id="graph"
+          role="img"
+          aria-label="Original and revised note positions. Exact times are listed in the table."
+        ></canvas>
+        <div class="controls">
+          <label
+            >Change<select id="kind">
+              <option value="1">Insert footage</option>
+              <option value="-1">Remove footage</option>
+              <option value="batch">Multiple edits</option>
+              <option value="0">No change</option>
+            </select></label
+          >
+          <label>At original time<input id="at" value="0:05" spellcheck="false" /></label>
+          <label
+            >Duration in seconds<input
+              id="duration"
+              type="number"
+              value="2"
+              min="0.001"
+              step="0.001"
+          /></label>
+          <label hidden id="batch"
+            >Original time and seconds (+ insert, − remove)
+            <textarea
+              rows="3"
+              id="edits"
+              spellcheck="false"
+              placeholder="0:05 +2&#10;0:12 -1.5"
+            ></textarea>
+          </label>
+          <div id="impact"></div>
+        </div>
+      </section>
+      <div class="panels">
+        <section class="panel">
+          <div class="row">
+            <h2>Original notes</h2>
+            <button id="browse">Open file</button
+            ><input hidden type="file" id="file" accept=".json,.srt,.txt" />
+          </div>
+          <label id="clipRow" hidden>Clip<select id="clip"></select></label>
+          <textarea
+            aria-label="Original notes"
+            spellcheck="false"
+            id="notes"
+            placeholder="0:03 Lower the music&#10;0:06 - 0:08 Hold this shot"
+          ></textarea>
+          <div class="hint">
+            <span>Text, Audacity labels, SRT or JSON</span
+            ><button class="link" id="reset">Clear</button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="row">
+            <h2>Revised notes</h2>
+            <button id="attach">Check with media</button
+            ><input hidden type="file" id="media" accept="audio/*,video/*" />
+          </div>
+          <div id="player" hidden>
+            <video id="video" controls playsinline></video>
+            <div class="hint">
+              <span id="playStatus">Click a revised time to seek.</span
+              ><button class="link" id="detach">Close media</button>
+            </div>
+          </div>
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Original</th>
+                  <th>Revised</th>
+                  <th>Feedback</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div id="message" role="status"></div>
+          <div id="hold" hidden>
+            <label><input type="checkbox" id="ack" /> Export ready notes only</label
+            ><button class="link" id="pending">Save flagged originals</button>
+          </div>
+        </section>
+      </div>
+      <section class="export">
+        <label
+          >Export as<select id="format">
+            <option value="edl">Resolve markers · EDL (beta)</option>
+            <option value="srt">Review subtitles · SRT</option>
+            <option value="labels">Audacity labels · TXT</option>
+            <option value="json">CueFold notes · JSON</option>
+          </select></label
+        >
+        <label id="rate"
+          >Frame rate<select id="fps">
+            <option>24</option>
+            <option>25</option>
+            <option>30</option>
+            <option>50</option>
+            <option>60</option>
+          </select></label
+        >
+        <label id="offset"
+          >Timeline start<select id="origin">
+            <option value="1">01:00:00:00</option>
+            <option value="0">00:00:00:00</option>
+          </select></label
+        >
+        <button id="save" disabled>Download</button>
+      </section>
+      <p class="foot" id="detail"></p>
+      <details>
+        <summary>How to use CueFold</summary>
+        <p>
+          Paste one comment per line with elapsed time from the start of your original cut. Use
+          <code>0:03.500 Note</code> for a point or <code>0:06 - 0:08 Note</code> for a range. You
+          can also open an SRT, CueFold JSON or Review Room feedback.json file.
+        </p>
+        <p>
+          Set where the edit begins on the original cut. A removal starts there and continues for
+          the chosen duration. Notes crossing the edit or landing in removed footage need manual
+          review. Save them separately before exporting the rest. Check with media opens your
+          revised file locally.
+        </p>
+        <p>
+          For multiple changes, choose Multiple edits. Use one line per edit, for example
+          <code>0:05 +2</code> and <code>0:12 -1.5</code>. Both times refer to the original cut.
+          Save your work before closing the page. No files are stored in the browser by this app.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>

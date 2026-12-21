@@ -1,0 +1,15 @@
+name: Test and build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --test
+      - run: node build.js
+      - run: node cli.js example-notes.txt --at 0:05 --shift 2 --format edl

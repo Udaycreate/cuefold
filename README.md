@@ -1,6 +1,6 @@
 # CueFold
 
-Keep timestamped feedback aligned with a revised cut. [Download CueFold.html](https://github.com/Udaycreate/cuefold/releases/latest/download/CueFold.html) and open it in a browser. If you have the source, open **index.html**. The app works offline and keeps your files on your device. No account or install required.
+Keep timestamped feedback aligned with a revised cut. [Download CueFold.html](https://github.com/Udaycreate/cuefold/releases/latest/download/CueFold.html) and open it in a browser. If you have the source, open **index.html**. The app works offline and keeps your files on your device. No account or install required.  [Try in your browser](https://udaycreate.github.io/takesift/#cuefold).
 
 ![Five review notes before and after a two-second insertion](preview.png)
 

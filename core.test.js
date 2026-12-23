@@ -154,3 +154,43 @@ test("batch CLI can retime an edit list", () => {
   a.equal(r.status, 0);
   a.deepEqual(starts(parse(r.stdout)), [1500, 3000, 7000, 10000, 14500]);
 });
+
+const takes = [
+  { line: "Open at nine.", start: 35.123, end: 38.2, text: "We open at nine.", score: 0.8, flags: ["Wording differs"] },
+  { line: "Borrow twelve books.", start: 20, end: 23.2, text: "Borrow twenty books.", score: 0.7, flags: ["Number changed"] },
+];
+test("TakeSift converts script order to adjacent millisecond ranges using spoken text", () => {
+  const notes = parse(JSON.stringify(takes));
+  a.deepEqual(notes, [
+    { start: 0, end: 3077, text: "We open at nine.", source: 1 },
+    { start: 3077, end: 6277, text: "Borrow twenty books.", source: 2 },
+  ]);
+  a.equal(parse(render(notes, "srt"))[1].text, "Borrow twenty books.");
+  a.deepEqual(starts(retime(notes, 3077, 1000).ready), [0, 4077]);
+});
+test("TakeSift rejects unrelated, malformed, overlapping and unsafe entries", () => {
+  for (const input of [[], [1], [{ start: 1, end: 2, text: "Other format" }],
+    [{ ...takes[0], start: -1 }], [{ ...takes[0], end: 35.123 }],
+    [{ ...takes[0], end: 34 }], [{ ...takes[0], text: "bad\0text" }],
+    [{ ...takes[0], end: 86400 }], [{ ...takes[0], start: 35.1234 }],
+    [{ ...takes[0], text: " " }], [{ ...takes[0], flags: null }], [{ ...takes[0], score: 2 }],
+    [takes[0], { ...takes[1], start: 37, end: 39 }], [takes[0], takes[0]],
+    [{ ...takes[0], start: 0, end: 50 }, { ...takes[1], start: 20, end: 23 }]])
+    a.throws(() => parse(JSON.stringify(input)));
+});
+test("TakeSift permits touching source ranges in either order", () => {
+  const notes = parse(JSON.stringify([takes[0], { ...takes[1], start: 32, end: 35.123 }]));
+  a.deepEqual(starts(notes), [0, 3077]);
+  a.equal(notes[1].end, 6200);
+});
+test("CLI converts TakeSift JSON without partial output on invalid input", () => {
+  const call = (input) => spawnSync(process.execPath,
+    [resolve(__dirname, "cli.js"), "-", "--format", "srt"],
+    { input: JSON.stringify(input), encoding: "utf8" });
+  const ok = call(takes);
+  a.equal(ok.status, 0);
+  a.match(ok.stdout, /00:00:03,077 --> 00:00:06,277\r\nBorrow twenty books\./);
+  const bad = call([takes[0], takes[0]]);
+  a.equal(bad.status, 1);
+  a.equal(bad.stdout, "");
+});

@@ -83,11 +83,43 @@
       );
     });
   }
+  // TakeSift exports an array of selected takes in script order, in seconds.
+  function fromTakes(takes) {
+    check(takes.length > 0, "TakeSift cut list is empty");
+    const ranges = takes.map((t, i) => {
+      const label = "Take " + (i + 1);
+      check(t && typeof t.line === "string" && t.line.trim() &&
+        typeof t.text === "string" && t.text.trim() && !t.text.includes("\0") &&
+        typeof t.score === "number" && t.score >= 0 && t.score <= 1 &&
+        Array.isArray(t.flags) && t.flags.every((f) => typeof f === "string"),
+        label + " is not a TakeSift export entry");
+      const toMs = (v) => {
+        check(typeof v === "number" && Number.isFinite(v) && v >= 0 && v < day / 1000 &&
+          Math.abs(v * 1000 - Math.round(v * 1000)) < 0.00001,
+          label + " needs source times in seconds with millisecond precision, below 24 hours");
+        return Math.round(v * 1000);
+      };
+      const start = toMs(t.start), end = toMs(t.end);
+      check(end > start, label + " has an empty or reversed source range");
+      return { start, end, text: t.text };
+    });
+    const sorted = [...ranges].sort((a, b) => a.start - b.start);
+    check(sorted.every((r, i) => !i || sorted[i - 1].end <= r.start),
+      "TakeSift source ranges overlap. Choose separate takes before exporting");
+    let cursor = 0;
+    return ranges.map((r, i) => {
+      const end = cursor + r.end - r.start;
+      const note = cue(cursor, end, r.text, i + 1);
+      cursor = end;
+      return note;
+    });
+  }
   function parse(input, clip) {
     const raw = input.replace(/\r\n?/g, "\n").trim();
     check(raw, "Add timestamped notes to begin");
     let notes;
-    if (raw.startsWith("{")) notes = fromJSON(JSON.parse(raw), clip);
+    if (raw.startsWith("[")) notes = fromTakes(JSON.parse(raw));
+    else if (raw.startsWith("{")) notes = fromJSON(JSON.parse(raw), clip);
     else if (/^\d+(?:\.\d+)?\t\d+(?:\.\d+)?\t/.test(raw)) {
       notes = raw.split("\n").map((line, i) => {
         const m = line.match(/^(\d+(?:\.\d+)?)\t(\d+(?:\.\d+)?)\t(.+)$/);

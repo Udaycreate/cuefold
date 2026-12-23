@@ -13,6 +13,20 @@ The example adds two seconds at 0:05. The note at 0:14 moves to 0:16. Switch to 
 3. Optionally choose **Check with media**, open the revised file and click a revised time to seek. Playback depends on the browser's codecs.
 4. Download the result before closing or refreshing. The app has no automatic save.
 
+## Use a TakeSift cut list
+
+Export `takes.json` from [TakeSift](https://github.com/Udaycreate/takesift), then open it in CueFold. The selected takes become ranges on a rough cut starting at zero, in script order. Choose **No change** to export SRT using the spoken caption text, or CueFold JSON for review notes. To retime later, reopen the CueFold JSON and enter edits using times on that rough cut.
+
+```sh
+node cli.js takes.json --format srt
+node cli.js takes.json --format json > rough-notes.json
+node cli.js rough-notes.json --at 0:03.200 --shift 1 --format srt
+```
+
+For example, a take from source 0:35–0:38.200 followed by one from 0:10–0:13.200 becomes 0:00–0:03.200 and 0:03.200–0:06.400 on the rough cut. Inserting one second at 0:03.200 moves the second caption to 0:04.200–0:07.400.
+
+Timing uses each selected source range's duration to the nearest millisecond. Source ranges must be distinct and non-overlapping. CueFold assumes straight, adjacent cuts with no gaps, transitions or speed changes. It cannot check the rendered media or preserve source locations in the converted notes. Check subtitle boundaries against the finished cut.
+
 ## What if the editor changed several shots?
 
 Choose **Multiple edits** and enter one change per line using original timestamps. The [sample](example-edits.txt) inserts two seconds at 0:05 and removes 1.5 seconds at 0:12. The comment at 0:08 moves to 0:10, while 0:14 becomes 0:14.500. CueFold sorts edits, rejects overlaps and keeps flagged comments at their original time for review.

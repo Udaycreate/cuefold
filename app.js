@@ -227,9 +227,11 @@ $("file").onchange = async () => {
   if (!f) return;
   try {
     if (f.size > 5000000) throw Error("Choose a notes file under 5 MB.");
-    if (replaceNotes(await f.text())) {
+    const value = await f.text();
+    if (replaceNotes(value)) {
       $("kind").value = "0";
       if (f.name.toLowerCase().endsWith(".srt")) $("format").value = "srt";
+      if (value.trimStart().startsWith("[")) $("format").value = "srt";
       refresh();
     }
   } catch (e) {

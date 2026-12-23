@@ -82,7 +82,7 @@
             placeholder="0:03 Lower the music&#10;0:06 - 0:08 Hold this shot"
           ></textarea>
           <div class="hint">
-            <span>Text, Audacity labels, SRT or JSON</span
+            <span>Text, Audacity labels, SRT or JSON (including TakeSift)</span
             ><button class="link" id="reset">Clear</button>
           </div>
         </section>
@@ -150,7 +150,12 @@
         <p>
           Paste one comment per line with elapsed time from the start of your original cut. Use
           <code>0:03.500 Note</code> for a point or <code>0:06 - 0:08 Note</code> for a range. You
-          can also open an SRT, CueFold JSON or Review Room feedback.json file.
+          can also open an SRT, CueFold JSON, Review Room feedback.json or TakeSift takes.json file.
+        </p>
+        <p>
+          Open a TakeSift cut list to place spoken captions on a rough cut starting at zero, in
+          script order. Choose No change and export SRT for subtitles or JSON for review notes.
+          For later edits, reopen the exported CueFold JSON and enter edits on that cut's timeline.
         </p>
         <p>
           Set where the edit begins on the original cut. A removal starts there and continues for

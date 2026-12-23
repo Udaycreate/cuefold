@@ -15,6 +15,8 @@ The example adds two seconds at 0:05. The note at 0:14 moves to 0:16. Switch to 
 
 ## Use a TakeSift cut list
 
+Try the [fictional sample](https://raw.githubusercontent.com/Udaycreate/cuefold/main/example-takes.json) without footage. Open the link, copy the raw JSON and paste it into **Original notes**. Choose **No change** and **Review subtitles · SRT**, then download. The second subtitle runs from 0:03.200 to 0:06.400 and says “You can borrow 20 books at a time.” The script says 12, but SRT uses the spoken caption.
+
 Export `takes.json` from [TakeSift](https://github.com/Udaycreate/takesift), then open it in CueFold. The selected takes become ranges on a rough cut starting at zero, in script order. Choose **No change** to export SRT using the spoken caption text, or CueFold JSON for review notes. To retime later, reopen the CueFold JSON and enter edits using times on that rough cut.
 
 ```sh

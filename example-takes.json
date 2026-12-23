@@ -1,0 +1,36 @@
+[
+  {
+    "line": "The library opens at nine.",
+    "start": 35,
+    "end": 38.2,
+    "text": "The library opens at nine.",
+    "score": 1,
+    "flags": []
+  },
+  {
+    "line": "You can borrow 12 books at a time.",
+    "start": 10,
+    "end": 13.2,
+    "text": "You can borrow 20 books at a time.",
+    "score": 0.875,
+    "flags": [
+      "Number changed"
+    ]
+  },
+  {
+    "line": "You don't need a card to visit.",
+    "start": 25,
+    "end": 28.2,
+    "text": "You don't need a card to visit.",
+    "score": 1,
+    "flags": []
+  },
+  {
+    "line": "Bring a friend this Saturday.",
+    "start": 40,
+    "end": 43.2,
+    "text": "Bring a friend this Saturday.",
+    "score": 1,
+    "flags": []
+  }
+]

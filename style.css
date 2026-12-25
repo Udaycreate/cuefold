@@ -1,7 +1,9 @@
-#batch {
+#batch,
+#keepWrap {
   flex: 1 1 260px;
 }
-#edits {
+#edits,
+#keepText {
   display: block;
   margin: 5px 0 0;
   min-height: 70px;
@@ -10,6 +12,110 @@
   color: #fff;
   background: #343852;
   border-color: #71768e;
+}
+.keephead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.darklink {
+  color: #b6f5dd !important;
+  font-size: 12px;
+  padding: 0 2px;
+}
+.darklink:hover {
+  background: #343852;
+}
+.ver {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--violet);
+  background: #f0edff;
+  border: 1px solid #d7cffd;
+  border-radius: 999px;
+  padding: 2px 8px;
+  letter-spacing: 0;
+}
+.ts-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f2f4fc;
+  border: 1px solid #dbe1f5;
+}
+.ts-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: #363078;
+}
+.ts-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.ts-mode select {
+  margin-top: 0;
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 12px;
+  width: auto;
+}
+.qa-bar {
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 12px;
+  border: 1px solid #e6dbc2;
+  background: #fff9ec;
+  color: #7d4a07;
+}
+.qa-bar.qa-ok {
+  border-color: #c8e5d8;
+  background: #effaf5;
+  color: #1e624c;
+}
+.qa-bar details {
+  margin: 0;
+  max-width: none;
+  font-size: 12px;
+}
+.qa-bar summary {
+  font-weight: 600;
+}
+.qa-bar ul {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+}
+.qa-bar li {
+  margin: 2px 0;
+}
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #eef0fa;
+  color: #464873;
+  vertical-align: middle;
+}
+.tag-clipped {
+  background: #ffe9d1;
+  color: #8f3e07;
+}
+.dropped-info {
+  font-size: 12px;
+  color: #5b6077;
+  background: #f3f4f9;
+  border: 1px solid #e1e4ee;
+  border-radius: 7px;
+  padding: 6px 10px;
 }
 * {
   box-sizing: border-box;
@@ -268,6 +374,14 @@ td button {
   font: inherit;
   padding: 0;
   text-align: left;
+}
+.dropped td,
+.dropped td:nth-child(2) {
+  color: #777b93;
+  font-weight: 500;
+}
+.dropped {
+  background: #f8f9fc;
 }
 .warn td,
 .warn td:nth-child(2),

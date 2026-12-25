@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'"
     />
-    <title>CueFold · Retime review notes</title>
+    <title>CueFold v0.3.0 · Retime review notes &amp; subtitles</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="cuefold.js"></script>
     <script defer src="app.js"></script>
@@ -18,15 +18,15 @@
         <strong
           ><svg aria-hidden="true" viewBox="0 0 36 32">
             <path fill="#5942ee" d="M0 3h14v26L0 19zm18 0h18L18 29z" /></svg
-          >CueFold</strong
+          >CueFold <span class="ver">v0.3.0</span></strong
         ><span class="privacy">● &nbsp; Offline &nbsp; / &nbsp; Files stay on this device</span>
       </div>
     </header>
     <main class="wrap">
       <div class="lead">
         <div>
-          <h1>Retime review notes</h1>
-          <p>Keep feedback in sync when you add or remove footage.</p>
+          <h1>Retime review notes &amp; subtitles</h1>
+          <p>Keep feedback and captions in sync across cuts, TakeSift v2 projects, and keep lists.</p>
         </div>
         <button id="demo">Load example</button>
       </div>
@@ -43,6 +43,7 @@
               <option value="1">Insert footage</option>
               <option value="-1">Remove footage</option>
               <option value="batch">Multiple edits</option>
+              <option value="keep">Keep list (LosslessCut CSV)</option>
               <option value="0">No change</option>
             </select></label
           >
@@ -64,6 +65,19 @@
               placeholder="0:05 +2&#10;0:12 -1.5"
             ></textarea>
           </label>
+          <div hidden id="keepWrap">
+            <div class="keephead">
+              <label for="keepText">Kept ranges (CSV or start - end)</label>
+              <button type="button" class="link darklink" id="keepBrowse">Open CSV</button>
+              <input hidden type="file" id="keepFile" accept=".csv,.txt" />
+            </div>
+            <textarea
+              rows="3"
+              id="keepText"
+              spellcheck="false"
+              placeholder="start,end,name&#10;0.000,4.000,Intro&#10;7.000,12.500,Main point"
+            ></textarea>
+          </div>
           <div id="impact"></div>
         </div>
       </section>
@@ -72,9 +86,18 @@
           <div class="row">
             <h2>Original notes</h2>
             <button id="browse">Open file</button
-            ><input hidden type="file" id="file" accept=".json,.srt,.txt" />
+            ><input hidden type="file" id="file" accept=".json,.srt,.vtt,.txt,.csv" />
           </div>
           <label id="clipRow" hidden>Clip<select id="clip"></select></label>
+          <div id="takeSiftRow" hidden class="ts-bar">
+            <span id="takeSiftInfo" class="ts-pill"></span>
+            <label class="ts-mode"
+              >Import as<select id="tsMode">
+                <option value="subtitles">Spoken subtitles</option>
+                <option value="markers">Flags, trims &amp; notes</option>
+              </select></label
+            >
+          </div>
           <textarea
             aria-label="Original notes"
             spellcheck="false"
@@ -82,7 +105,7 @@
             placeholder="0:03 Lower the music&#10;0:06 - 0:08 Hold this shot"
           ></textarea>
           <div class="hint">
-            <span>Text, Audacity labels, SRT or JSON (including TakeSift)</span
+            <span>Text, Audacity labels, SRT, WebVTT or JSON (TakeSift v1/v2)</span
             ><button class="link" id="reset">Clear</button>
           </div>
         </section>
@@ -99,6 +122,12 @@
               ><button class="link" id="detach">Close media</button>
             </div>
           </div>
+          <div id="qaBar" hidden class="qa-bar">
+            <details>
+              <summary id="qaSummary"></summary>
+              <ul id="qaList"></ul>
+            </details>
+          </div>
           <div class="table">
             <table>
               <thead>
@@ -112,7 +141,11 @@
             </table>
           </div>
           <div id="message" role="status"></div>
+          <div id="droppedInfo" class="dropped-info" hidden></div>
           <div id="hold" hidden>
+            <label id="allowTrimmedWrap" hidden
+              ><input type="checkbox" id="allowTrimmed" /> Include clipped cues at cut edges</label
+            >
             <label><input type="checkbox" id="ack" /> Export ready notes only</label
             ><button class="link" id="pending">Save flagged originals</button>
           </div>
@@ -123,6 +156,7 @@
           >Export as<select id="format">
             <option value="edl">Resolve markers · EDL (beta)</option>
             <option value="srt">Review subtitles · SRT</option>
+            <option value="vtt">Subtitles · WebVTT</option>
             <option value="labels">Audacity labels · TXT</option>
             <option value="json">CueFold notes · JSON</option>
           </select></label
@@ -150,23 +184,24 @@
         <p>
           Paste one comment per line with elapsed time from the start of your original cut. Use
           <code>0:03.500 Note</code> for a point or <code>0:06 - 0:08 Note</code> for a range. You
-          can also open an SRT, CueFold JSON, Review Room feedback.json or TakeSift takes.json file.
+          can also open an SRT, WebVTT, CueFold JSON, Review Room feedback.json, TakeSift v1
+          <code>takes.json</code>, or TakeSift v2 multi-recording cut list.
         </p>
         <p>
-          Open a TakeSift cut list to place spoken captions on a rough cut starting at zero, in
-          script order. Choose No change and export SRT for subtitles or JSON for review notes.
-          For later edits, reopen the exported CueFold JSON and enter edits on that cut's timeline.
+          TakeSift v2 cut lists keep identical source timestamps separate per recording. Switch
+          between <strong>Spoken subtitles</strong> and <strong>Flags, trims &amp; notes</strong>
+          to export either captions or review markers for Resolve, Audacity, or CueFold JSON.
         </p>
         <p>
-          Set where the edit begins on the original cut. A removal starts there and continues for
-          the chosen duration. Notes crossing the edit or landing in removed footage need manual
-          review. Save them separately before exporting the rest. Check with media opens your
-          revised file locally.
+          To retime external SRT or WebVTT captions after cutting and merging clips in LosslessCut
+          or FFmpeg, choose <strong>Keep list (LosslessCut CSV)</strong> and paste or open the
+          exported CSV segments. Cues wholly inside removed sections are counted and dropped; cues
+          crossing a cut edge stay flagged unless you check <em>Include clipped cues at cut edges</em>.
         </p>
         <p>
-          For multiple changes, choose Multiple edits. Use one line per edit, for example
-          <code>0:05 +2</code> and <code>0:12 -1.5</code>. Both times refer to the original cut.
-          Save your work before closing the page. No files are stored in the browser by this app.
+          For single edits or multiple changes, times refer to the original cut. Quality checks
+          (reading speed, line length, overlaps, and duration) inform review without blocking
+          export. Save your work before closing the page — no files leave your device.
         </p>
       </details>
     </main>

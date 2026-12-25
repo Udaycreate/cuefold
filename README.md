@@ -1,59 +1,85 @@
 # CueFold
 
-Keep timestamped feedback aligned with a revised cut. [Download CueFold.html](https://github.com/Udaycreate/cuefold/releases/latest/download/CueFold.html) and open it in a browser. If you have the source, open **index.html**. The app works offline and keeps your files on your device. No account or install required.  [Try in your browser](https://udaycreate.github.io/takesift/#cuefold).
+Keep timestamped review notes and subtitles aligned after cuts, **TakeSift v2** multi-recording rough cuts, and **LosslessCut / FFmpeg** keep lists. [Download CueFold.html](https://github.com/Udaycreate/cuefold/releases/latest/download/CueFold.html) and open it in a browser — or open **index.html** from source. Works completely offline on your device with no account or installation required.
 
 ![Five review notes before and after a two-second insertion](preview.png)
 
+## What's new in v0.3.0
+
+- **TakeSift v2 multi-recording cut-list import** — directly opens `takesift/cut-list` v2 JSON from [TakeSift v0.3.x](https://github.com/Udaycreate/takesift), keeping identical source timestamps separate per `sourceId` while still catching same-source or timeline overlaps. Switch between **Spoken subtitles** and **Flags, trims & notes** (or pass `--review-markers` in the CLI) to send review markers to DaVinci Resolve EDL, Audacity, or CueFold JSON.
+- **WebVTT (`.vtt`) import & export** — supports UTF-8 BOM, `WEBVTT` headers, `NOTE`/`STYLE`/`REGION` blocks, optional cue IDs, cue settings, `MM:SS.mmm` and `HH:MM:SS.mmm` timestamps, and multiline text.
+- **Keep-list / LosslessCut CSV retiming** — import kept source ranges (`start,end[,name]` CSV or `start - end` lines, including reordered segments) to retime external SRT/WebVTT captions and notes onto the joined video timeline. Cues wholly outside kept ranges are counted and dropped explicitly; boundary-crossing cues stay flagged until you opt in (`Include clipped cues at cut edges` / `--allow-trimmed`).
+- **Model-free subtitle & note QA** — flags overlaps, high reading speed (`> 20` cps), short/long durations (`< 0.7s` / `> 7.0s`), long lines (`> 42` chars), and `> 2` lines in both the UI and CLI (`--check`) without blocking export.
+
 ## Try it in 30 seconds
 
-The example adds two seconds at 0:05. The note at 0:14 moves to 0:16. Switch to **Remove footage** and the comment at 0:05 turns orange. Its shot is gone, so you decide where it belongs. Save flagged originals as JSON before exporting only the ready notes.
+The default example inserts two seconds at `0:05`, shifting `0:14` to `0:16`. Switch to **Remove footage** to see `0:05` flagged in orange. Choose **No change** with **TakeSift v2**, or **Keep list (LosslessCut CSV)** with an SRT/WebVTT file to test cut-list retiming.
 
-1. Paste one note per line or open a UTF-8 text, Audacity label, SRT or JSON file. A point looks like `0:03.5 Lower the music`. A range looks like `0:06 - 0:08 Hold the title`.
-2. Choose the change. Enter its start on the old cut and the number of seconds inserted or removed.
-3. Optionally choose **Check with media**, open the revised file and click a revised time to seek. Playback depends on the browser's codecs.
-4. Download the result before closing or refreshing. The app has no automatic save.
+1. Paste notes/captions or open a UTF-8 `.txt`, `.srt`, `.vtt`, `.csv`, or `.json` file.
+2. Choose the edit mode: **Insert**, **Remove**, **Multiple edits**, **Keep list (LosslessCut CSV)**, or **No change**.
+3. Optionally choose **Check with media**, open your revised video/audio file locally, and click any revised time to seek.
+4. Download the result before closing or refreshing. The app stores nothing on a server or in browser storage.
 
-## Use a TakeSift cut list
+## Use with TakeSift (v1 and v2)
 
-Try the [fictional sample](https://raw.githubusercontent.com/Udaycreate/cuefold/main/example-takes.json) without footage. Open the link, copy the raw JSON and paste it into **Original notes**. Choose **No change** and **Review subtitles · SRT**, then download. The second subtitle runs from 0:03.200 to 0:06.400 and says “You can borrow 20 books at a time.” The script says 12, but SRT uses the spoken caption.
-
-Export `takes.json` from [TakeSift](https://github.com/Udaycreate/takesift), then open it in CueFold. The selected takes become ranges on a rough cut starting at zero, in script order. Choose **No change** to export SRT using the spoken caption text, or CueFold JSON for review notes. To retime later, reopen the CueFold JSON and enter edits using times on that rough cut.
+CueFold supports both TakeSift's v2 multi-recording cut-list JSON ([`example-takes-v2.json`](example-takes-v2.json)) and legacy v1 arrays ([`example-takes.json`](example-takes.json)).
 
 ```sh
-node cli.js takes.json --format srt
-node cli.js takes.json --format json > rough-notes.json
-node cli.js rough-notes.json --at 0:03.200 --shift 1 --format srt
+# Export spoken subtitles as WebVTT or SRT from a TakeSift v2 cut list
+node cli.js example-takes-v2.json --format vtt
+node cli.js example-takes-v2.json --format srt
+
+# Export only flagged, trimmed, or noted clips as Resolve marker EDL
+node cli.js example-takes-v2.json --review-markers --format edl --fps 30
 ```
 
-For example, a take from source 0:35–0:38.200 followed by one from 0:10–0:13.200 becomes 0:00–0:03.200 and 0:03.200–0:06.400 on the rough cut. Inserting one second at 0:03.200 moves the second caption to 0:04.200–0:07.400.
+TakeSift v2 exports preserve exact integer-millisecond timeline ranges and source metadata in the UI (`Camera A`, `Camera B`, etc.). Default `cuefold/1` JSON exports keep the clean `{ start, end, text }` schema for round-trip compatibility with v0.2.0 and TakeSift.
 
-Timing uses each selected source range's duration to the nearest millisecond. Source ranges must be distinct and non-overlapping. CueFold assumes straight, adjacent cuts with no gaps, transitions or speed changes. It cannot check the rendered media or preserve source locations in the converted notes. Check subtitle boundaries against the finished cut.
+## Retime external subtitles with LosslessCut / FFmpeg keep lists
 
-## What if the editor changed several shots?
+When cutting and merging a video from a keep list such as LosslessCut's CSV export ([`example-keep.csv`](example-keep.csv)):
 
-Choose **Multiple edits** and enter one change per line using original timestamps. The [sample](example-edits.txt) inserts two seconds at 0:05 and removes 1.5 seconds at 0:12. The comment at 0:08 moves to 0:10, while 0:14 becomes 0:14.500. CueFold sorts edits, rejects overlaps and keeps flagged comments at their original time for review.
+```sh
+# Strict mode: exits 2 if any cue crosses a cut boundary (no partial output)
+node cli.js input.srt --keep example-keep.csv --format vtt
+
+# Include clipped cues at cut edges and print QA diagnostics to stderr
+node cli.js input.srt --keep example-keep.csv --allow-trimmed --format srt --check
+```
+
+Note: for lossless stream-copy exports where FFmpeg snaps cuts to keyframes, supply the **actual** exported segment start/end times and inspect cues near the joins.
 
 ## Formats and boundaries
 
-- **JSON** preserves point and range timing. The `cuefold/1` format has a notes array with integer millisecond start, exclusive end (null for points) and text. Review Room import reads one clip's observation, action and confidence from timestamped feedback. Other review metadata stays out of the export. See [sample input](example-review.json).
-- **SRT** is for reviewing comments as subtitles. Point notes last two seconds. Overlaps are possible. The importer accepts basic timestamp blocks. Export keeps multiline subtitle text.
-- **Audacity labels** accept named points and ranges in [tab-separated elapsed seconds](https://manual.audacityteam.org/man/importing_and_exporting_labels.html). Point labels have equal start and end times.
-- **Resolve marker EDL** is experimental. Match your timeline start (hour zero or one) and integer rate (24, 25, 30, 50 or 60 fps). Test on a duplicate timeline. Events round to the nearest frame. Points use blue, ranges yellow. Pipes become slashes. Same-frame collisions and more than 999 events stop export. Native import remains unverified.
+- **JSON (`cuefold/1`)** preserves exact integer-millisecond point and range timing. Review Room import reads one clip's observation, action, and confidence from timestamped feedback ([`example-review.json`](example-review.json)).
+- **SRT** and **WebVTT** support multiline UTF-8 text (including Devanagari/Hindi). Point notes last two seconds. WebVTT uses dot-decimal timestamps and rejects `-->` inside cue payloads.
+- **Audacity labels** accept tab-separated elapsed seconds (`start\tend\tlabel`). Point labels have equal start and end times.
+- **Resolve marker EDL (beta)** supports integer non-drop rates (`24`, `25`, `30`, `50`, `60` fps) and start hour `0` or `1`. Test on a duplicate timeline; native import remains unverified.
+- **Keep lists** accept CSV (`start,end[,name]` with optional header and quoted labels), TSV, or `start - end [label]` lines using decimal seconds or clock timestamps.
+- **QA diagnostics** are informational defaults (`20` cps, `42` chars/line, `2` lines, `0.7–7.0s`, overlaps) and never block export.
 
-Times use elapsed hours, minutes and seconds below 24 hours. Fractional seconds support up to three decimals. A point at an insertion moves with the footage. A range ending exactly there stays in place. Removed footage includes the start and excludes the end. Any range spanning an insertion or intersecting a removal needs review. Use straight cuts and insertions. It cannot infer cuts from video or compensate for speed changes.
+Times use elapsed hours, minutes, and seconds below 24 hours. Straight cuts and insertions are supported; CueFold cannot infer cuts from video or compensate for speed changes.
 
 ## For developers
 
-Node.js 22 runs the tests, CLI and optional single-file build with no package installation.
+Requires **Node.js 22+**. Zero runtime or build dependencies.
 
 ```sh
 node --test
 node build.js
+node tools/browser-smoke.cjs   # optional; requires Chrome/Edge + playwright(-core)
+```
+
+CLI examples:
+
+```sh
 node cli.js example-notes.txt --at 0:05 --shift 2 --format edl
 node cli.js example-notes.txt --edits example-edits.txt --format srt
+node cli.js example-captions.vtt --keep example-keep.csv --allow-trimmed --format vtt --check
+node cli.js example-takes-v2.json --review-markers --format edl --fps 30
 node cli.js example-review.json --clip rough --format labels
 ```
 
-The build writes `dist/CueFold.html`. The CLI writes to standard output. Use `--shift=-2` for removal, or omit both edit options to convert formats. Exit 2 means review is required and no partial output was written. Exit 1 indicates invalid input or an export error. Run `node cli.js --help` for options.
+Exit codes: `0` success, `1` invalid input or export error, `2` manual review required (no partial output written).
 
-Use `require('./cuefold.js')` for the same parse, retime and render functions in a script. [Tests](core.test.js) cover boundary behavior. [Contributions](CONTRIBUTING.md) are welcome. MIT license.
+Use `require('./cuefold.js')` for `VERSION`, `ms`, `clock`, `parse`, `parseKeepList`, `parseEdits`, `retime`, `retimeMany`, `retimeByKeepList`, `inspect`, `render`, `clips`, and `cutListInfo`. See [CHANGELOG.md](CHANGELOG.md) and [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.

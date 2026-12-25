@@ -1,0 +1,14 @@
+WEBVTT
+
+NOTE Synthetic bilingual example for testing WebVTT support
+
+intro
+00:00.000 --> 00:03.500 align:start line:85%
+Welcome to the local workshop.
+
+00:00:04.000 --> 00:00:06.500
+नमस्ते — welcome everyone.
+Bring your notes.
+
+00:00:08.000 --> 00:00:11.500
+We export captions without uploading media.

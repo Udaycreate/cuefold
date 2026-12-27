@@ -22,7 +22,7 @@ const sample = [
 ].join("\n");
 const sampleKeep = "start,end,name\n0.000,4.500,Intro\n7.000,15.000,Main point\n";
 const hints = {
-  edl: "Match the project frame rate and start time. Only integer, non-drop rates are supported. Test on a duplicate timeline.",
+  edl: "Match the project frame rate and timeline start (00:00:00:00 or 01:00:00:00). In Resolve: right-click timeline in Media Pool → Timelines → Import → Timeline Markers from EDL. Verified on Resolve 21.2 (free, Win, 30 fps, hour 0).",
   srt: "Point notes display for two seconds. Ranges use the recorded end time. Subtitles may overlap.",
   vtt: "WebVTT uses UTF-8 dot-decimal timestamps for web players and caption workflows. Point notes display for two seconds.",
   json: "Reopen these revised notes in CueFold to apply another edit. Times are in milliseconds.",

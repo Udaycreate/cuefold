@@ -93,7 +93,7 @@ Green section
 | **SRT (`.srt`)** | Yes | Yes | UTF-8 + BOM tolerant, multiline text; points last 2 s |
 | **WebVTT (`.vtt`)** | Yes | Yes | Strict dot-decimal, skips `NOTE`/`STYLE`/`REGION`, UTF-8 |
 | **Audacity labels (`.txt`)** | Yes | Yes | Tab-separated elapsed seconds |
-| **Resolve marker EDL (beta)** | — | Yes | Integer non-drop `24`/`25`/`30`/`50`/`60` fps, start hour `0`/`1` |
+| **Resolve marker EDL** | — | Yes | Verified in DaVinci Resolve 21.2.0.6 (free, Windows) at 30 fps / hour `0`; integer non-drop `24`/`25`/`30`/`50`/`60` fps, hour `0`/`1` |
 | **Keep list (CSV / TSV / `start - end`)** | Yes | — | Optional header, quoted labels, decimal seconds or clock time |
 
 ## Boundaries & known limitations
@@ -101,7 +101,7 @@ Green section
 - **Supplied segment boundaries:** Retiming depends strictly on the timestamps you provide. For lossless stream-copy exports (e.g. LosslessCut without Smart Cut) where cuts snap to keyframes, supply the **actual** exported segment start/end times and review cues near joins.
 - **No speed changes or video inference:** Straight cuts, insertions, removals, and keep-list reorders only. CueFold cannot detect cuts from video or compensate for retiming/speed ramps.
 - **Exporting ready notes only:** In the browser UI, checking *Export ready notes only* omits unresolved flagged cues from the downloaded file. Save flagged originals separately first if you need to review them later.
-- **Native DaVinci Resolve compatibility:** Resolve marker EDL export remains **beta** and unverified inside DaVinci Resolve. Test on a duplicate timeline first.
+- **DaVinci Resolve marker EDL:** Verified on **DaVinci Resolve 21.2.0.6 (free, Windows)** at **30 fps, start hour `00:00:00:00`** via right-click timeline in Media Pool → **Timelines → Import → Timeline Markers from EDL...** (blue point markers, yellow range markers with exact frame durations, `|` → `/` escaping, UTF-8 `·` separators, and TakeSift v2 review-marker notes). Other frame rates (`24`/`25`/`50`/`60`), start hour `01:00:00:00`, macOS/Linux, and Resolve Studio remain unverified — test on a duplicate timeline first.
 - **QA heuristics:** Reading-speed/length checks (`20` cps, `42` chars/line, `2` lines, `0.7–7.0s`, overlaps) are informational defaults and never block export. Character counts use JS code points rather than grapheme clusters, which can overcount combining marks (e.g. Devanagari).
 - **Privacy & offline operation:** All processing runs locally in your browser or Node.js. `dist/CueFold.html` ships with a strict `default-src 'none'` Content Security Policy with SHA-256 hashes.
 

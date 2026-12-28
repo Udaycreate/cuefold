@@ -20,8 +20,8 @@ const v2Obj = JSON.parse(v2Raw);
 const keepCsvPath = resolve(__dirname, "example-keep.csv");
 const vttPath = resolve(__dirname, "example-captions.vtt");
 
-test("VERSION is 0.3.0", () => {
-  a.equal(VERSION, "0.3.0");
+test("VERSION is 0.3.1", () => {
+  a.equal(VERSION, "0.3.1");
 });
 
 test("TakeSift v2 imports overlapping source timestamps across distinct sources", () => {
@@ -250,11 +250,23 @@ test("inspect detects overlaps, high CPS, short/long duration, long lines, and t
   a.equal(qa.summary.overlapCount, 1);
 });
 
+test("inspect counts grapheme clusters accurately for Devanagari and emoji", () => {
+  // "नमस्ते" = 6 Unicode code points, 3 visual grapheme clusters; "हिन्दी" = 6 code points, 2 clusters.
+  const hindi = parse("1\n00:00:00,000 --> 00:00:01,000\nनमस्ते हिन्दी");
+  const qa = inspect(hindi);
+  a.equal(qa.summary.maxLineLength, 6); // "नमस्ते" (3) + " " (1) + "हिन्दी" (2)
+  a.equal(qa.summary.maxCps, 6);
+  a.equal(qa.summary.warningCount, 0);
+
+  const emoji = parse("1\n00:00:00,000 --> 00:00:01,000\n👨‍👩‍👧‍👦 ok");
+  a.equal(inspect(emoji).summary.maxLineLength, 4); // family (1) + space (1) + "ok" (2)
+});
+
 test("CLI supports TakeSift v2, --review-markers, --format vtt, --keep, --allow-trimmed, and --check", () => {
   const cli = resolve(__dirname, "cli.js");
   const ver = spawnSync(process.execPath, [cli, "--version"], { encoding: "utf8" });
   a.equal(ver.status, 0);
-  a.match(ver.stdout, /0\.3\.0/);
+  a.match(ver.stdout, /0\.3\.1/);
 
   const vttOut = spawnSync(process.execPath, [cli, v2Path, "--format", "vtt"], { encoding: "utf8" });
   a.equal(vttOut.status, 0);

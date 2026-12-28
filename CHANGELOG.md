@@ -2,6 +2,15 @@
 
 All notable changes to CueFold are documented here.
 
+## [0.3.1] — 2026-12-28
+
+### Fixed
+- **Grapheme-aware QA character counts (`inspect()`):** Uses `Intl.Segmenter` (`granularity: "grapheme"`) when available (falling back to code points in older runtimes) so combining marks in Devanagari/Hindi (e.g. `नमस्ते` = 3 vs 6 code points, `हिन्दी` = 2 vs 6 code points) and emoji ZWJ sequences are no longer overcounted for line-length and CPS warnings.
+
+### Changed
+- Updated DaVinci Resolve marker EDL status & UI hint following live verification on **DaVinci Resolve 21.2.0.6 (free, Windows)** at `30 fps`, start hour `00:00:00:00` (other frame rates, hour `1`, macOS/Linux, and Resolve Studio remain unverified).
+- Added grapheme-cluster regression test in `v03.test.js` (41 tests total).
+
 ## [0.3.0] — 2026-12-25
 
 ### Added

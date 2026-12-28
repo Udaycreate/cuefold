@@ -102,7 +102,7 @@ Green section
 - **No speed changes or video inference:** Straight cuts, insertions, removals, and keep-list reorders only. CueFold cannot detect cuts from video or compensate for retiming/speed ramps.
 - **Exporting ready notes only:** In the browser UI, checking *Export ready notes only* omits unresolved flagged cues from the downloaded file. Save flagged originals separately first if you need to review them later.
 - **DaVinci Resolve marker EDL:** Verified on **DaVinci Resolve 21.2.0.6 (free, Windows)** at **30 fps, start hour `00:00:00:00`** via right-click timeline in Media Pool → **Timelines → Import → Timeline Markers from EDL...** (blue point markers, yellow range markers with exact frame durations, `|` → `/` escaping, UTF-8 `·` separators, and TakeSift v2 review-marker notes). Other frame rates (`24`/`25`/`50`/`60`), start hour `01:00:00:00`, macOS/Linux, and Resolve Studio remain unverified — test on a duplicate timeline first.
-- **QA heuristics:** Reading-speed/length checks (`20` cps, `42` chars/line, `2` lines, `0.7–7.0s`, overlaps) are informational defaults and never block export. Character counts use JS code points rather than grapheme clusters, which can overcount combining marks (e.g. Devanagari).
+- **QA heuristics:** Reading-speed/length checks (`20` cps, `42` chars/line, `2` lines, `0.7–7.0s`, overlaps) are informational defaults and never block export. Character counts use `Intl.Segmenter` grapheme clusters when supported (so Devanagari combining marks and emoji ZWJ sequences are counted accurately), falling back to Unicode code points in older runtimes.
 - **Privacy & offline operation:** All processing runs locally in your browser or Node.js. `dist/CueFold.html` ships with a strict `default-src 'none'` Content Security Policy with SHA-256 hashes.
 
 ## Upgrade from v0.2.0
@@ -114,7 +114,7 @@ No breaking changes to existing `cuefold/1` JSON, TakeSift v1 arrays, Review Roo
 Requires **Node.js 22+**. Zero runtime or build dependencies.
 
 ```sh
-node --test                    # Runs all 40 unit & integration tests
+node --test                    # Runs all 41 unit & integration tests
 node build.js                  # Builds standalone offline dist/CueFold.html
 node tools/browser-smoke.cjs   # Optional headless Chromium check (set CHROME_BIN / PLAYWRIGHT_PATH if needed)
 ```
